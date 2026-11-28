@@ -82,30 +82,55 @@ def render_sidebar() -> tuple[str, str, int, float]:
         st.divider()
         st.subheader("🔑 API Keys")
 
-        openai_key = get_secret("OPENAI_API_KEY")
-        deepseek_key = get_secret("DEEPSEEK_API_KEY")
+        # Check secrets/env first
+        openai_from_config = ""
+        deepseek_from_config = ""
+        try:
+            if "OPENAI_API_KEY" in st.secrets and st.secrets["OPENAI_API_KEY"]:
+                openai_from_config = str(st.secrets["OPENAI_API_KEY"]).strip()
+        except Exception:
+            pass
+        if not openai_from_config:
+            openai_from_config = os.getenv("OPENAI_API_KEY", "").strip()
 
-        if openai_key:
+        try:
+            if "DEEPSEEK_API_KEY" in st.secrets and st.secrets["DEEPSEEK_API_KEY"]:
+                deepseek_from_config = str(st.secrets["DEEPSEEK_API_KEY"]).strip()
+        except Exception:
+            pass
+        if not deepseek_from_config:
+            deepseek_from_config = os.getenv("DEEPSEEK_API_KEY", "").strip()
+
+        # If keys are found in config, show green status; otherwise show BOTH inputs
+        if openai_from_config and deepseek_from_config:
             st.success("OPENAI_API_KEY: Configured", icon="✅")
-        else:
-            st.text_input(
-                "OpenAI API Key (for embeddings)",
-                type="password",
-                key="manual_OPENAI_API_KEY",
-                placeholder="sk-...",
-            )
-            openai_key = get_secret("OPENAI_API_KEY")
-
-        if deepseek_key:
             st.success("DEEPSEEK_API_KEY: Configured", icon="✅")
+            openai_key = openai_from_config
+            deepseek_key = deepseek_from_config
         else:
-            st.text_input(
-                "DeepSeek API Key (for deepseek-chat)",
-                type="password",
-                key="manual_DEEPSEEK_API_KEY",
-                placeholder="sk-...",
-            )
-            deepseek_key = get_secret("DEEPSEEK_API_KEY")
+            # Always render both inputs together so neither disappears on rerun
+            if openai_from_config:
+                st.success("OPENAI_API_KEY: Configured", icon="✅")
+            else:
+                st.text_input(
+                    "OpenAI API Key (for embeddings)",
+                    type="password",
+                    key="manual_OPENAI_API_KEY",
+                    placeholder="sk-...",
+                )
+
+            if deepseek_from_config:
+                st.success("DEEPSEEK_API_KEY: Configured", icon="✅")
+            else:
+                st.text_input(
+                    "DeepSeek API Key (for deepseek-chat)",
+                    type="password",
+                    key="manual_DEEPSEEK_API_KEY",
+                    placeholder="sk-...",
+                )
+
+            openai_key = openai_from_config or st.session_state.get("manual_OPENAI_API_KEY", "").strip()
+            deepseek_key = deepseek_from_config or st.session_state.get("manual_DEEPSEEK_API_KEY", "").strip()
 
         st.divider()
         st.subheader("⚙️ Retrieval Settings")
